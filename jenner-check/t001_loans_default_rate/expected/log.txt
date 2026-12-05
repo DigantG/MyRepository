@@ -1,0 +1,171 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample rows standing in for Loandetails.xlsx (36 MONTHS, 60 MONTHS, DEMO sheets) */
+5          data months_36;
+6          infile datalines dsd;
+7          input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+8          format accept_d issue_d date9.;
+9          datalines;
+18         ;
+NOTE: DATA WORK.MONTHS_36
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set WORK.MONTHS_36 has 8 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+19         data months_60;
+20         infile datalines dsd;
+21         input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+22         format accept_d issue_d date9.;
+23         datalines;
+30         ;
+NOTE: DATA WORK.MONTHS_60
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.MONTHS_60 has 6 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+31         data demo;
+32         infile datalines dsd;
+33         input id annual_inc home_ownership :$8. emp_length :$10. purpose :$20. addr_state :$2.;
+34         datalines;
+50         ;
+51
+NOTE: DATA WORK.DEMO
+
+NOTE: Processing inline DATALINES (15 lines)
+
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+52         /*Q1) What is total default rate?*/
+53
+54         /*Assumptions:*/
+55         /*- Considering the Loan_Status value as Default or Late(31-120) as a definition of defaults.*/
+56         /*- Final result of default rate would be taken out from the combined set of 36 month loans and 60 month loans.*/
+57
+58         /*VERTICAL STACKING*/
+59         data all_loans;
+60         set months_36 months_60;
+61         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+62
+63         /*ADD NEW VARIABLE DEFAULT TO THE STACKED DATASET INDICATING DEFAULT AS 1 AND REST AS 0*/
+64         data all_loans;
+65         set all_loans;
+66         if loan_status = "Default" then default=1;
+67         else if loan_status="Late (31-120 days)" then default=1;
+68         else default=0;
+69         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+70
+71         /*GENERATING FREQUENCY TABLE WITH THE VALUES OF THE VARIABLE default*/
+72         proc freq data=all_loans;
+73         table default;
+74         run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+75
+76         /***********************************************************************************************************/
+77
+78         /*Q2) Is there a big difference between 3year and 5 year loans default rate.(>3%)*/
+79
+80
+81         /*Adding term variable term(3 0R 5) in both data sets*/
+82         data months_36;
+83         set months_36;
+84         term = 3 ;
+85         run;
+NOTE: DATA WORK.MONTHS_36
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: The data set WORK.MONTHS_36 has 8 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+86         data months_60;
+87         set months_60;
+88         term = 5 ;
+89         run;
+NOTE: DATA WORK.MONTHS_60
+
+
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.MONTHS_60 has 6 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+90
+91         /*VERTICAL STACKING*/
+92         data all_loans;
+93         set months_36 months_60;
+94         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+95
+96         /*ADDING default VARIABLE TO INDICATE DEFAULT OR NOT*/
+97         data all_loans;
+98         set all_loans;
+99         if loan_status = "Default" then default=1;
+100        else if loan_status="Late (31-120 days)" then default=1;
+101        else default=0;
+102        run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+103
+104        /*FREQUENCY TABLE GENERATION USING THE LS AND TV VARIABLES*/
+105        proc freq data=all_loans;
+106        table default*term/NOROW  NOPERCENT;
+107        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+108
+109        /**********************************************************************************************************/
+110
+111        /*Q3)Most comman reason cited for taking loan.*/
+112        /*We will work on the demo dataset and analyze the variable "purpose"*/
+113
+114        /*USING FREQUENCY PROCEDUCE TO TAKE OUT THE FREQ DISTRIBUTION OF REASON VARIABLE */
+115        proc freq data=demo;
+116        table purpose;
+117        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+118
+119        /************************************************************************************************************/

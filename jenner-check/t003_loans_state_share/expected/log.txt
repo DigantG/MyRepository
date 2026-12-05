@@ -1,0 +1,230 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample rows standing in for Loandetails.xlsx (36 MONTHS, 60 MONTHS, DEMO sheets) */
+5          data months_36;
+6          infile datalines dsd;
+7          input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+8          format accept_d issue_d date9.;
+9          datalines;
+18         ;
+NOTE: DATA WORK.MONTHS_36
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set WORK.MONTHS_36 has 8 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+19         data months_60;
+20         infile datalines dsd;
+21         input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+22         format accept_d issue_d date9.;
+23         datalines;
+30         ;
+NOTE: DATA WORK.MONTHS_60
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.MONTHS_60 has 6 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+31         data demo;
+32         infile datalines dsd;
+33         input id annual_inc home_ownership :$8. emp_length :$10. purpose :$20. addr_state :$2.;
+34         datalines;
+50         ;
+NOTE: DATA WORK.DEMO
+
+NOTE: Processing inline DATALINES (15 lines)
+
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+51         /* sample rows standing in for US Population by State.csv */
+52         data population;
+53         infile datalines dsd;
+54         input States :$2. _2013;
+55         datalines;
+62         ;
+63
+NOTE: DATA WORK.POPULATION
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.POPULATION has 6 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+64         /*Q7) Are there any particular states that are overrepresented in the dataset? Create an index of*/
+65         /*   share relative to population size (Hint: you will need to source population by state in the US*/
+66         /*   from an external source)*/
+67         /*       a. There are loans from most of the US states in the dataset (in the addr_state*/
+68         /*           variable). You should compare the share of loans by state to the share of the state's*/
+69         /*           population to total US population. Identify if there are any states whose share of*/
+70         /*           loans in this dataset to total loans are much higher than expected based on share of*/
+71         /*           population.*/
+72         /*       b. Data for US state population, for the year 2013 can be found online*/
+73
+74         /*CALCULATE THE TOTAL POPULATION AND STORE IN A DIFFERENT DATASET TO BE USED LATER*/
+75         proc means data=population;
+76         output out = sum_population sum(_2013)=total_population;
+77         run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.SUM_POPULATION has 1 observations and 3 variables.
+NOTE: PROC MEANS statement used.
+78
+79         /*ATTACH A DUMMY VARIABLE FOR INDEXING TO HELP US MERGE THE DATASETS*/
+80         data sum_population(drop = _FREQ_ _TYPE_);
+81         set sum_population;
+82         index= 1;
+83         run;
+NOTE: DATA WORK.SUM_POPULATION
+
+
+NOTE: There were 1 observations read from the data set WORK.SUM_POPULATION.
+NOTE: The data set WORK.SUM_POPULATION has 1 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+84
+85         data population;
+86         set population;
+87         index=1;
+88         run;
+NOTE: DATA WORK.POPULATION
+
+
+NOTE: There were 6 observations read from the data set WORK.POPULATION.
+NOTE: The data set WORK.POPULATION has 6 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+89
+90         /*INDEXING BASED ON DUMMY VARIABLE OF BOTH THE DATASETS*/
+91         proc sort data=population ;
+92         by index;
+93         run;
+NOTE: PROC SORT data=WORK.POPULATION
+
+NOTE: There were 6 observations read from the data set WORK.POPULATION.
+NOTE: The data set WORK.POPULATION has 6 observations and 3 variables.
+NOTE: PROC SORT statement used.
+94         proc sort data=sum_population;
+95         by index;
+96         run;
+NOTE: PROC SORT data=WORK.SUM_POPULATION
+
+NOTE: There were 1 observations read from the data set WORK.SUM_POPULATION.
+NOTE: The data set WORK.SUM_POPULATION has 1 observations and 2 variables.
+NOTE: PROC SORT statement used.
+97
+98         /*MERGE THE DATASETS AND STORE THE REALTIVE SHARE OF POPULATION*/
+99         data population ;
+100        merge population sum_population;
+101        by index;
+102        relative_share_pop = _2013/total_population *100;
+103        run;
+NOTE: DATA WORK.POPULATION
+
+
+NOTE: There were 6 observations read from the data set WORK.POPULATION.
+NOTE: There were 1 observations read from the data set WORK.SUM_POPULATION.
+NOTE: The data set WORK.POPULATION has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+104
+105        /*SORTING THE DATASET TO OBTAIN RELATIVE SHARE OF POPULATION IN DECREASING ORDER*/
+106        proc sort  data=population;
+107        by descending relative_share_pop;
+108        run;
+NOTE: PROC SORT data=WORK.POPULATION
+
+NOTE: There were 6 observations read from the data set WORK.POPULATION.
+NOTE: The data set WORK.POPULATION has 6 observations and 5 variables.
+NOTE: PROC SORT statement used.
+109
+110        /*COUNT THE NUMBER OF LOANS BY STATE AND OUTPUT TO A NEW DATASET*/
+111        proc freq data=demo;
+112        table addr_state/out = count_loans ;
+113
+114        /*CHANGING VARIABLE NAMES TO INCREASE READABILITY AND FACILITATE MERGE OPERATIONS*/
+115        data count_loans;
+NOTE: PROC FREQ
+NOTE: Output dataset WORK.COUNT_LOANS has 6 observations and 3 variables.
+NOTE: PROC FREQ statement used.
+116        set count_loans;
+117        relative_share_loans=percent;
+118        States=addr_state;
+119
+120        /*INDEXING THE DATASETS BY STATES*/
+121        proc sort data=count_loans(drop=percent count addr_state);
+NOTE: DATA WORK.COUNT_LOANS
+
+
+NOTE: There were 6 observations read from the data set WORK.COUNT_LOANS.
+NOTE: The data set WORK.COUNT_LOANS has 6 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+122        by States;
+123        run;
+NOTE: PROC SORT data=WORK.COUNT_LOANS
+
+NOTE: There were 6 observations read from the data set WORK.COUNT_LOANS.
+NOTE: The data set WORK.COUNT_LOANS has 6 observations and 2 variables.
+NOTE: PROC SORT statement used.
+124
+125        proc sort data=population;
+126        by States;
+127        run;
+NOTE: PROC SORT data=WORK.POPULATION
+
+NOTE: There were 6 observations read from the data set WORK.POPULATION.
+NOTE: The data set WORK.POPULATION has 6 observations and 5 variables.
+NOTE: PROC SORT statement used.
+128
+129        /*MERGE OPERATION*/
+130        data loan_pop;
+131        merge population count_loans;
+132        by States;
+133        run;
+NOTE: DATA WORK.LOAN_POP
+
+
+NOTE: There were 6 observations read from the data set WORK.POPULATION.
+NOTE: There were 6 observations read from the data set WORK.COUNT_LOANS.
+NOTE: The data set WORK.LOAN_POP has 6 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+134
+135        /*CALCULATE RATIO OF LOAN SHARE BY POPULATION SHARE FOR STATES */
+136        data loan_pop;
+137        set loan_pop;
+138        loanbypop= relative_share_loans/relative_share_pop;
+139        run;
+NOTE: DATA WORK.LOAN_POP
+
+
+NOTE: There were 6 observations read from the data set WORK.LOAN_POP.
+NOTE: The data set WORK.LOAN_POP has 6 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+140
+141        /*SORT BY DECREASING VALUE OF RATIO TO OBTRAIN TOP STATES WHO HAVE HIGH LOANS SHARE AND LOW POPULATION SHARE*/
+142        proc sort data=loan_pop;
+143        by descending loanbypop;
+144        run;
+NOTE: PROC SORT data=WORK.LOAN_POP
+
+NOTE: There were 6 observations read from the data set WORK.LOAN_POP.
+NOTE: The data set WORK.LOAN_POP has 6 observations and 7 variables.
+NOTE: PROC SORT statement used.
+145
+146        /**********************************************************************************************************************/

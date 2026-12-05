@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_loans_state_share",
+  "source_file": "SAS/Loans Data Analysis/Script_Data Questions.sas",
+  "source_blob_sha": "f25b8388567762331a97d71486d4c6274dda23a2",
+  "source_commit": "8b97af6d61627f1fc5102884ebdcbcb1658b0c99",
+  "notes": "Q7 (state share of loans vs share of population); proc imports replaced by inline datalines; analysis statements unchanged"
+}

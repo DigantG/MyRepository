@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-05T07:25:38.526970Z",
+  "_captured_run_id": "r_740245cddb3e47b2a34dbd1ded0b573c",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.MONTHS_36 has 8 observations and 11 variables.",
+    "NOTE: The data set WORK.MONTHS_60 has 6 observations and 11 variables.",
+    "NOTE: The data set WORK.DEMO has 15 observations and 6 variables.",
+    "NOTE: There were 8 observations read from the data set WORK.MONTHS_36."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

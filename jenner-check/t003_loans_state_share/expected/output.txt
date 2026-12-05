@@ -1,0 +1,24 @@
+                                                   The Jenner System              07:25 Saturday, December 5, 2026     1
+
+                                                  The MEANS Procedure
+
+                                               Analysis Variable : _2013
+
+                    N                Mean             Std Dev            Minimum             Maximum
+                    --------------------------------------------------------------------------------
+                    6    18800000.0000000    12780453.8260580    2800000.0000000    38000000.0000000
+                    --------------------------------------------------------------------------------
+
+                                                   The Jenner System              07:25 Saturday, December 5, 2026     2
+
+                                                   The FREQ Procedure
+
+                                                                   Cumulative    Cumulative
+                            addr_state    Frequency     Percent     Frequency      Percent
+                            ---------------------------------------------------------------
+                            CA                   4       26.67             4        26.67
+                            FL                   2       13.33             6        40.00
+                            NV                   1        6.67             7        46.67
+                            NY                   3       20.00            10        66.67
+                            TX                   3       20.00            13        86.67
+                            WA                   2       13.33            15       100.00

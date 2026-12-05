@@ -1,0 +1,201 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample rows standing in for Loandetails.xlsx (36 MONTHS, 60 MONTHS, DEMO sheets) */
+5          data months_36;
+6          infile datalines dsd;
+7          input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+8          format accept_d issue_d date9.;
+9          datalines;
+18         ;
+NOTE: DATA WORK.MONTHS_36
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set WORK.MONTHS_36 has 8 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+19         data months_60;
+20         infile datalines dsd;
+21         input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+22         format accept_d issue_d date9.;
+23         datalines;
+30         ;
+NOTE: DATA WORK.MONTHS_60
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.MONTHS_60 has 6 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+31         data demo;
+32         infile datalines dsd;
+33         input id annual_inc home_ownership :$8. emp_length :$10. purpose :$20. addr_state :$2.;
+34         datalines;
+50         ;
+51
+NOTE: DATA WORK.DEMO
+
+NOTE: Processing inline DATALINES (15 lines)
+
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+52         /*Q9) What is the average interest rate by grade and sub-grade*/
+53
+54         /*VERTICAL STACKING*/
+55         data all_loans;
+56         set months_36 months_60;
+57         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+58
+59         /*INDEXING DATASET BY GRADE AND SUB_GRADE*/
+60         proc sort data=all_loans;
+61         by grade sub_grade;
+62         run;
+NOTE: PROC SORT data=WORK.ALL_LOANS
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: PROC SORT statement used.
+63
+64         /*AVERAGE INTEREST BY GRADE*/
+65         proc tabulate data=all_loans;
+66         var int_rate;
+67         class grade ;
+68         table grade,int_rate*mean ;
+69         run;
+NOTE: PROC TABULATE
+70
+71         /*AVERAGE INTEREST BY SUB_GRADE*/
+72         proc tabulate data=all_loans;
+73         var int_rate;
+74         class sub_grade grade;
+75         table grade*sub_grade, int_rate*mean ;
+76         run;
+NOTE: PROC TABULATE
+77
+78         /***********************************************************************************************************/
+79
+80         /*10. What is the average time between loan acceptance date and loan issuance date?*/
+81
+82         /*VERTICAL STACKING*/
+83         data all_loans;
+84         set months_36 months_60;
+85         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+86
+87         /*ADD A VARIABLE WHICH CALCULATES THE DIFFERENCE BETWEEN DATES IN DAYS*/
+88         data all_loans;
+89         set all_loans;
+90         intcks= intck('day',accept_d,issue_d);
+91         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+92
+93         /*STORE MEAN OF DIFFERENCE BETWEEN DATES IN DAYS IN A DIFFERENT DATASET */
+94         proc means data=all_loans;
+95         output out= mean_date_diff
+96         mean(intcks) = mean_datediff;
+97         run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.MEAN_DATE_DIFF has 1 observations and 3 variables.
+NOTE: PROC MEANS statement used.
+98
+99         /*******************************************************************************************************************/
+100
+101        /*11. Are there any customers that loan data is available for but not demographic data? How*/
+102        /*    many? Similarly any customers that demo data is available for but not loan data? Please*/
+103        /*    store these observations in a separate dataset*/
+104
+105        /*VERTICAL STACKING*/
+106        data all_loans;
+107        set months_36 months_60;
+108        run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+109
+110        /*INDEXING BOTH THE DATASETS USING THE id VARIABLE */
+111        proc sort data=all_loans;
+112        by id;
+113        run;
+NOTE: PROC SORT data=WORK.ALL_LOANS
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: PROC SORT statement used.
+114        proc sort data=demo;
+115        by id;
+116        run;
+NOTE: PROC SORT data=WORK.DEMO
+
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: PROC SORT statement used.
+117
+118        /*CHECK IF ANY CUSTOMERS WHO ARE PRESENT IN LOANS DATA BUT NOT IN DEMO DATA*/
+119        data loans_notdemo;
+120        merge all_loans(in=a) demo(in=d);
+121        by id;
+122        if a and not d;
+123        run;
+NOTE: DATA WORK.LOANS_NOTDEMO
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.LOANS_NOTDEMO has 0 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+124
+125        /*CHECK IF ANY CUSTOMERS WHO ARE PRESENT IN DEMO DATA BUT NOT IN LOANS DATA*/
+126        data demo_notloans;
+127        merge all_loans(in=a) demo(in=d);
+128        by id;
+129        if d and not a;
+130        run;
+NOTE: DATA WORK.DEMO_NOTLOANS
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.DEMO_NOTLOANS has 1 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+131        /****************************************************************************************************************/
+132
