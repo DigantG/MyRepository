@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_loans_income_grant",
+  "source_file": "SAS/Loans Data Analysis/Script_Data Questions.sas",
+  "source_blob_sha": "f25b8388567762331a97d71486d4c6274dda23a2",
+  "source_commit": "8b97af6d61627f1fc5102884ebdcbcb1658b0c99",
+  "notes": "Q4-Q6 (loan to income ratio, grant rate, grant rate by income level); proc import replaced by inline datalines; analysis statements unchanged"
+}

@@ -1,0 +1,266 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample rows standing in for Loandetails.xlsx (36 MONTHS, 60 MONTHS, DEMO sheets) */
+5          data months_36;
+6          infile datalines dsd;
+7          input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+8          format accept_d issue_d date9.;
+9          datalines;
+18         ;
+NOTE: DATA WORK.MONTHS_36
+
+NOTE: Processing inline DATALINES (8 lines)
+
+NOTE: The data set WORK.MONTHS_36 has 8 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+19         data months_60;
+20         infile datalines dsd;
+21         input id loan_amnt funded_amnt int_rate grade :$2. sub_grade :$3. loan_status :$22. is_inc_v installment accept_d :date9. issue_d :date9.;
+22         format accept_d issue_d date9.;
+23         datalines;
+30         ;
+NOTE: DATA WORK.MONTHS_60
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set WORK.MONTHS_60 has 6 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+31         data demo;
+32         infile datalines dsd;
+33         input id annual_inc home_ownership :$8. emp_length :$10. purpose :$20. addr_state :$2.;
+34         datalines;
+50         ;
+51
+NOTE: DATA WORK.DEMO
+
+NOTE: Processing inline DATALINES (15 lines)
+
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+52         /*Q4) What is the ratio of loan requested to income?*/
+53         /*- We will merge the all loans data set with the demo dataset*/
+54
+55         /*VERTICAL STACKING*/
+56         data all_loans;
+57         set months_36 months_60;
+58         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+59
+60         /*INDEXING BOTH THE DATASETS USING THE id VARIABLE */
+61         proc sort data=all_loans;
+62         by id;
+63         run;
+NOTE: PROC SORT data=WORK.ALL_LOANS
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: PROC SORT statement used.
+64         proc sort data=demo;
+65         by id;
+66         run;
+NOTE: PROC SORT data=WORK.DEMO
+
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: PROC SORT statement used.
+67
+68         /*MERGE DATASETS BY ID VARIABLE*/
+69         data final;
+70         merge all_loans demo;
+71         by id;
+72         run;
+NOTE: DATA WORK.FINAL
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.FINAL has 15 observations and 16 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+73
+74         /*CREATE NEW VARIABLE TO TAKE THE REQUIRED RATIO*/
+75         data final;
+76         set final;
+77         amt_per_income = loan_amnt/annual_inc;
+78         run;
+NOTE: DATA WORK.FINAL
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 77:27
+
+NOTE: There were 15 observations read from the data set WORK.FINAL.
+NOTE: The data set WORK.FINAL has 15 observations and 17 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+79
+80         /*CALCULATE THE AVERAGE OF RATIO AND STORE IT IN NEW DATASET*/
+81         proc means mean data=final;
+82         output out= ratio_amnt_income
+83         mean( amt_per_income) = ratio_amt_income;
+84         run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.RATIO_AMNT_INCOME has 1 observations and 3 variables.
+NOTE: PROC MEANS statement used.
+85
+86         /*******************************************************************************************************/
+87
+88         /*Q5) What is the average grant rate? RATIO OF LOAN REQUESTED AND LOAN FUNDED*/
+89
+90         /*VERTICAL STACKING*/
+91         data all_loans;
+92         set months_36 months_60;
+93         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+94
+95         /*ADD VARIABLE TO CALCULATE GRANT RATE*/
+96         data all_loans;
+97         set all_loans;
+98         grant_rate = loan_amnt/funded_amnt;/*It should be funded amt/loan amt*/
+99         run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+100
+101        /*OUTPUT MEAN VALUE OF GRANT RATE TO A DIFFERENT DATASET*/
+102        proc means mean data=all_loans;
+103        output out = grant_rate
+104        mean(grant_rate)= avg_grant_rate;
+105        run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.GRANT_RATE has 1 observations and 3 variables.
+NOTE: PROC MEANS statement used.
+106
+107        /*******************************************************************************************************/
+108
+109        /*Q6) HOW GRANT RATE DIFFERS BY INCOME CATEGORY*/
+110        /*FIRST CREATE INCOME LEVELS*/
+111        /*WE HAVE GENERATED INCOME LEVELS BY REMOVING OUTLIERS FROM INCOME DISTRIBUTION AND HENCE MINIMIZING SKEWNESS*/
+112        /*INCOME LEVELS*/
+113        /*0-42000*/
+114        /*42000-84000*/
+115        /*84000-126000*/
+116        /*126000-168000*/
+117        /*168000-600000*/
+118
+119        /*VERTICAL STACKING*/
+120        data all_loans;
+121        set months_36 months_60;
+122        run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 8 observations read from the data set WORK.MONTHS_36.
+NOTE: There were 6 observations read from the data set WORK.MONTHS_60.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+123
+124        /*ADD VARIABLE TO CALCULATE GRANT RATE*/
+125        data all_loans;
+126        set all_loans;
+127        grant_rate = loan_amnt/funded_amnt;/*It should be funded amt/loan amt*/
+128        run;
+NOTE: DATA WORK.ALL_LOANS
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+129
+130
+131        /*INDEXING BOTH THE DATASETS BY ID VARIABLE */
+132        proc sort data=all_loans;
+133        by id;
+134        run;
+NOTE: PROC SORT data=WORK.ALL_LOANS
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: The data set WORK.ALL_LOANS has 14 observations and 12 variables.
+NOTE: PROC SORT statement used.
+135        proc sort data=demo;
+136        by id;
+137        run;
+NOTE: PROC SORT data=WORK.DEMO
+
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.DEMO has 15 observations and 6 variables.
+NOTE: PROC SORT statement used.
+138
+139        /*MERGE DATASETS BY ID VARIABLE*/
+140        data final;
+141        merge all_loans demo;
+142        by id;
+143        run;
+NOTE: DATA WORK.FINAL
+
+
+NOTE: There were 14 observations read from the data set WORK.ALL_LOANS.
+NOTE: There were 15 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.FINAL has 15 observations and 17 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+144
+145        /*CREATE VARIABLE FOR INCOME LEVELS*/
+146        data final;
+147        set final;
+148        length income_level $20.;
+149        if annual_inc le 42000 then income_level = ">42k";
+150        if annual_inc ge 42000 and annual_inc le 84000 then income_level = "42k-84k";
+151        if annual_inc ge 84000 and annual_inc le 126000 then income_level = "84k-126k";
+152        if annual_inc ge 126000 and annual_inc le 168000 then income_level = "126k-168k";
+153        if annual_inc ge 168000 then income_level = ">168k";
+154        run;
+NOTE: DATA WORK.FINAL
+
+
+NOTE: There were 15 observations read from the data set WORK.FINAL.
+NOTE: The data set WORK.FINAL has 15 observations and 18 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+155
+156        /*CREATE FREQUENCY DISTRIBUTION OF INCOME LEVELS WITH MEAN OF GRANT RATE*/
+157        proc tabulate data=final;
+158        class income_level;
+159        var grant_rate;
+160        table income_level,mean*grant_rate;
+161        run;
+NOTE: PROC TABULATE
+162
+163        /*******************************************************************************************************************/
